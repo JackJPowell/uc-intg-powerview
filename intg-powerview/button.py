@@ -8,10 +8,11 @@ import logging
 from typing import Any
 
 import ucapi
+from ucapi import EntityTypes, button
+from ucapi_framework import ButtonEntity, create_entity_id
+
 from const import PowerviewConfig, PowerviewSceneInfo
 from powerview import SmartHub
-from ucapi import EntityTypes, button
-from ucapi_framework import create_entity_id, ButtonEntity
 
 _LOG = logging.getLogger(__name__)
 
@@ -31,9 +32,7 @@ class PowerviewButton(ButtonEntity):
         self._scene_id = scene_info.scene_id
 
         super().__init__(
-            create_entity_id(
-                EntityTypes.BUTTON, config.identifier, scene_info.scene_id
-            ),
+            create_entity_id(EntityTypes.BUTTON, config.identifier, scene_info.scene_id),
             scene_info.name,
             cmd_handler=self.button_cmd_handler,
         )
@@ -69,9 +68,7 @@ class PowerviewButton(ButtonEntity):
         if self._device is None:
             return ucapi.StatusCodes.SERVICE_UNAVAILABLE
 
-        _LOG.info(
-            "Got %s command request: %s %s", entity.id, cmd_id, params if params else ""
-        )
+        _LOG.info("Got %s command request: %s %s", entity.id, cmd_id, params if params else "")
 
         try:
             match cmd_id:

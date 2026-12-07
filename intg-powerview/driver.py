@@ -10,18 +10,20 @@ import asyncio
 import logging
 import os
 
+from ucapi_framework import BaseConfigManager, BaseIntegrationDriver, get_config_path
+
 from button import PowerviewButton
 from const import PowerviewConfig
 from cover import PowerviewCover
 from discover import PowerviewDiscovery
 from powerview import SmartHub
+from sensor import PowerviewBatterySensor
 from setup import PowerviewSetupFlow
-from ucapi_framework import BaseConfigManager, BaseIntegrationDriver, get_config_path
 
 _LOG = logging.getLogger("driver")
 
 
-async def main():
+async def main() -> None:
     """Start the Remote Two/3 integration driver."""
     logging.basicConfig()
 
@@ -31,11 +33,16 @@ async def main():
     logging.getLogger("discover").setLevel(level)
     logging.getLogger("setup").setLevel(level)
 
-    driver = BaseIntegrationDriver(
+    driver: BaseIntegrationDriver[SmartHub, PowerviewConfig] = BaseIntegrationDriver(
         device_class=SmartHub,
         entity_classes=[
             lambda cfg, dev: [PowerviewCover(cfg, cover, dev) for cover in dev.covers],
             lambda cfg, dev: [PowerviewButton(cfg, scene, dev) for scene in dev.scenes],
+            lambda cfg, dev: [
+                PowerviewBatterySensor(cfg, cover, dev)
+                for cover in dev.covers
+                if dev.get_battery_level(cover.device_id) is not None
+            ],
         ],
         require_connection_before_registry=True,
     )

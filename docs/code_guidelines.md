@@ -1,28 +1,25 @@
 # Code Style
 
 - Code line length: 120
-- Use double quotes as default (don't mix and match for simple quoting, checked with pylint).
-- Configuration:
-    - `.pylint.rc` for pylint
-    - `setup.cfg` for flake8 and isort
+- Use double quotes by default.
+- Ruff, mypy, and pytest configuration lives in `pyproject.toml`.
 
 ## Tooling
 
 Install all code linting tools:
 
 ```shell
-pip3 install -r test-requirements.txt
+uv sync
 ```
 
 ### Verify
 
-The following tests are run as GitHub action for each push on the main branch and for pull requests.
-They can also be run anytime on a local developer machine:
+Run the existing checks locally:
 ```shell
-python -m pylint intg-powerview
-python -m flake8 intg-powerview --count --show-source --statistics
-python -m isort intg-powerview/. --check --verbose 
-python -m black intg-powerview --check --verbose --line-length 120
+uv run python -m pylint intg-powerview
+uv run python -m flake8 intg-powerview --max-line-length 120 --count --show-source --statistics
+uv run python -m isort intg-powerview/. --profile black --check --verbose
+uv run python -m black intg-powerview --check --verbose --line-length 120
 ```
 
 Linting integration in PyCharm/IntelliJ IDEA:
@@ -31,7 +28,7 @@ Linting integration in PyCharm/IntelliJ IDEA:
 
 ### Format Code
 ```shell
-python -m black intg-powerview --line-length 120
+uv run python -m black intg-powerview --line-length 120
 ```
 
 PyCharm/IntelliJ IDEA integration:
@@ -44,5 +41,21 @@ PyCharm/IntelliJ IDEA integration:
 ### Sort Imports
 
 ```shell
-python -m isort intg-powerview/.
+uv run python -m isort intg-powerview/. --profile black
 ```
+
+### Shared defaults
+
+Ruff, mypy, and pytest use the demo project's defaults, adapted to
+`intg-powerview` and its module names. Build tools remain in the separate `build`
+group; normal `uv sync` installs the development groups and legacy tools.
+
+```shell
+uv run ruff check intg-powerview
+uv run mypy
+uv run pytest
+```
+
+The test suite covers battery reporting and the hub connection lifecycle with mocked HTTP clients.
+The shared build workflow runs Ruff lint, Ruff formatting, and mypy. Its test
+step is disabled until a test suite exists.

@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
-_Changes in the next release_
+- Expose battery sensors for battery-powered shades whose hubs report battery data.
+- Use `ExternalClientDevice` for connection events, watchdog recovery, and reconnection;
+  refresh cached hub data every 30 seconds and close client HTTP sessions on disconnect.
+
+- Adopt the shared ARM64 Python 3.14 build and release workflow.
+- Consolidate development tools, add shared Ruff, mypy, and pytest defaults, and fix application type annotations.
 
 ---
 

@@ -8,10 +8,11 @@ import logging
 from typing import Any
 
 import ucapi
-from const import PowerviewCoverInfo, PowerviewConfig
-from powerview import SmartHub
 from ucapi import EntityTypes, cover
-from ucapi_framework import create_entity_id, CoverEntity
+from ucapi_framework import CoverEntity, create_entity_id
+
+from const import PowerviewConfig, PowerviewCoverInfo
+from powerview import SmartHub
 
 _LOG = logging.getLogger(__name__)
 
@@ -19,18 +20,14 @@ _LOG = logging.getLogger(__name__)
 class PowerviewCover(CoverEntity):
     """Representation of a Powerview Cover entity."""
 
-    def __init__(
-        self, config: PowerviewConfig, cover_info: PowerviewCoverInfo, device: SmartHub
-    ):
+    def __init__(self, config: PowerviewConfig, cover_info: PowerviewCoverInfo, device: SmartHub):
         """Initialize the class."""
         _LOG.debug("Powerview Cover init")
         self._device = device
         self._cover_id = cover_info.device_id
 
         super().__init__(
-            create_entity_id(
-                EntityTypes.COVER, config.identifier, cover_info.device_id
-            ),
+            create_entity_id(EntityTypes.COVER, config.identifier, cover_info.device_id),
             cover_info.name,
             features=[
                 cover.Features.OPEN,
@@ -77,9 +74,7 @@ class PowerviewCover(CoverEntity):
         if self._device is None:
             return ucapi.StatusCodes.SERVICE_UNAVAILABLE
 
-        _LOG.info(
-            "Got %s command request: %s %s", entity.id, cmd_id, params if params else ""
-        )
+        _LOG.info("Got %s command request: %s %s", entity.id, cmd_id, params if params else "")
 
         try:
             match cmd_id:
@@ -91,9 +86,7 @@ class PowerviewCover(CoverEntity):
                     await self._device.stop_cover(cover_id=self._cover_id)
                 case cover.Commands.POSITION:
                     if params and "position" in params:
-                        await self._device.open_cover(
-                            cover_id=self._cover_id, position=params["position"]
-                        )
+                        await self._device.open_cover(cover_id=self._cover_id, position=params["position"])
 
         except Exception as ex:  # pylint: disable=broad-except
             _LOG.error("Error executing command %s: %s", cmd_id, ex)

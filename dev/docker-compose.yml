@@ -1,4 +1,3 @@
-version: '3.4'
 name: integration-powerview
 
 services:
@@ -17,9 +16,9 @@ services:
   intg-powerview:
      build:
        context: ../
-       dockerfile: ./dev/Dockerfile
+       dockerfile: Dockerfile
      hostname: powerview
-     command: bash -c "UC_INTEGRATION_INTERFACE=$(hostname -i) nodemon -e py,json --exec 'python3 -u' intg-powerview/driver.py"
+     command: bash -c "UC_INTEGRATION_INTERFACE=$$(hostname -i) exec /opt/venv/bin/python -u intg-powerview/driver.py"
      volumes:
        - ../:/app
 

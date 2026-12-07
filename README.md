@@ -44,6 +44,14 @@ Control your Hunter Douglas PowerView motorized shades and scenes directly from 
 - Activate multiple shades with pre-configured positions
 - Perfect for "Good Morning", "Movie Time", or custom scenes
 
+### 🔋 **Shade Battery Sensors**
+- Battery-powered shades with battery data reported by the hub expose a battery sensor in percent.
+- Hub data is refreshed every 30 seconds; newly reported battery sensors become available automatically.
+- Gen 2 readings are estimates derived by `aiopvapi` from voltage. Gen 3 readings are coarse levels
+  (0%, 20%, 50%, or 100%), rather than precise measurements.
+- Missing readings show as unknown; unavailable hubs show sensors as unavailable. Reporting depends on
+  the shade and hub generation. Polling reads the hub's cached data and does not force a battery radio refresh.
+
 ### 🔄 **Automatic Reconnection**
 - Built-in watchdog monitors connection health
 - Automatically reconnects if hub becomes unavailable
@@ -105,6 +113,12 @@ docker run -d \
   --restart unless-stopped \
   ghcr.io/jackjpowell/uc-intg-powerview:latest
 ```
+
+Existing deployments may retain a custom command or an older `PATH` after an
+image upgrade. Remove the persisted command override or set it to
+`/opt/venv/bin/python -u intg-powerview/driver.py`. Recreate the container while
+preserving the existing `/config` volume. Dependencies are installed into
+`/opt/venv` during the image build; startup does not install packages.
 
 ### Docker Compose
 
@@ -256,13 +270,60 @@ Contributions are always welcome! Whether it's bug reports, feature requests, or
 git clone https://github.com/JackJPowell/uc-intg-powerview.git
 cd uc-intg-powerview
 
-# Install dependencies
-pip install -r requirements.txt
+# Install uv first: https://docs.astral.sh/uv/getting-started/installation/
+# Install Python 3.14 and development dependencies
+uv sync
+
+# Enable version-checking hooks once per clone
+./setup.sh
 
 # Run the integration
-python intg-powerview/driver.py
+uv run python intg-powerview/driver.py
 ```
 
+`pyproject.toml` declares dependencies and `uv.lock` records the preferred versions.
+Use `uv add LIBRARY` or `uv add --dev TOOL`, then commit both files. Normal
+`uv sync` and `uv run` reconcile manifest changes automatically; use
+`uv lock --upgrade-package PACKAGE` for a deliberate package upgrade. CI and
+Docker may refresh their own lockfile copies without committing them back.
+
+See [code guidelines](docs/code_guidelines.md) for development checks. The existing
+`dev/docker-compose.yml` uses the production Dockerfile, with source mounted at
+`/app` and dependencies outside the mount in `/opt/venv`. Restart its integration
+service after source changes; it has no separate development image or reload tool.
+
+### Building and releasing
+
+The release workflow follows [uc-intg-demo](https://github.com/JackJPowell/uc-intg-demo/blob/main/.github/workflows/build.yml)
+and calls `JackJPowell/uc-intg-build/.github/workflows/build.yml@v1`. It runs Ruff
+lint and formatting checks and mypy before packaging. Tests are disabled until a
+test suite exists in this repository.
+
+Update `driver.json` and `pyproject.toml` to the same version, update the changelog,
+and run `uv lock` before committing. Enable the version-checking hook with
+`./setup.sh` once per clone; the hook reads versions from the tagged commit.
+Push a `v<version>` tag to build and publish. For a manual release, select the
+same tagged commit in **Build & Release** and enter its existing tag in
+`release_tag`. Leaving that input empty builds and validates without publishing.
+The shared workflow requires the committed lockfile to match the manifest, so
+include `uv.lock` updates in version commits.
+
+Archives are now named `uc-intg-powerview-<version>-aarch64.tar.gz` and retain the
+`driver.json` and `bin/driver` installation layout, including the onedir runtime.
+The shared workflow supplies `powerview_driver.hash` with the archive's SHA-256
+and filename. Docker images continue to use
+`ghcr.io/jackjpowell/uc-intg-powerview` for `linux/amd64` and `linux/arm64`.
+Tag and release orchestration, changelog extraction, prerelease handling, archive
+validation, and image publication follow the shared workflow's release policy.
+
+Python comes from `.python-version` (3.14). The shared workflow currently packages
+on `ubuntu-24.04-arm` and rejects packaged ELF files requiring glibc newer than
+2.38. This differs from the older Ubuntu 22.04 build baseline originally requested:
+a failed glibc check must be resolved upstream rather than raising the 2.38 ceiling.
+Native ARM64 CI and testing on a glibc 2.38 device remain release acceptance
+requirements. Local x86_64 builds and emulated ARM64 Docker checks cannot replace
+them. When changing Python later, update `.python-version` and the existing
+Docker base image together.
 
 ---
 

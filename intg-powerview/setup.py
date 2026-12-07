@@ -4,13 +4,14 @@
 
 import logging
 from ipaddress import ip_address
-from typing import Any
+from typing import Any, cast
 
 from aiopvapi.helpers.aiorequest import AioRequest
 from aiopvapi.hub import Hub
-from const import PowerviewConfig
 from ucapi import IntegrationSetupError, RequestUserInput, SetupError
 from ucapi_framework import BaseSetupFlow
+
+from const import PowerviewConfig
 
 _LOG = logging.getLogger(__name__)
 
@@ -39,9 +40,7 @@ class PowerviewSetupFlow(BaseSetupFlow[PowerviewConfig]):
                     "field": {
                         "label": {
                             "value": {
-                                "en": (
-                                    "Please supply the IP address of your Hunter Douglas Powerview Device."
-                                ),
+                                "en": ("Please supply the IP address of your Hunter Douglas Powerview Device."),
                             }
                         }
                     },
@@ -56,9 +55,7 @@ class PowerviewSetupFlow(BaseSetupFlow[PowerviewConfig]):
             ],
         )
 
-    async def query_device(
-        self, input_values: dict[str, Any]
-    ) -> PowerviewConfig | SetupError | RequestUserInput:
+    async def query_device(self, input_values: dict[str, Any]) -> PowerviewConfig | SetupError | RequestUserInput:
         address = input_values.get("address", "")
 
         if address != "":
@@ -84,18 +81,17 @@ class PowerviewSetupFlow(BaseSetupFlow[PowerviewConfig]):
                     _LOG.error("Unable to query the Powerview Device: %s", ex)
                     return SetupError(IntegrationSetupError.NOT_FOUND)
 
+                # aiopvapi initializes these as None; query_firmware populates them.
                 return PowerviewConfig(
-                    identifier=hub.serial_number,  # ty:ignore[invalid-argument-type]
+                    identifier=cast(str, hub.serial_number),
                     address=address,
-                    name=hub.hub_name,  # ty:ignore[invalid-argument-type]
-                    model=hub.model,  # ty:ignore[invalid-argument-type]
+                    name=cast(str, hub.hub_name),
+                    model=hub.model,
                 )
 
             except Exception as ex:  # pylint: disable=broad-exception-caught
                 _LOG.error("Unable to connect at IP: %s. Exception: %s", address, ex)
-                _LOG.info(
-                    "Please check if you entered the correct ip of the Powerview hub"
-                )
+                _LOG.info("Please check if you entered the correct ip of the Powerview hub")
                 return SetupError(IntegrationSetupError.CONNECTION_REFUSED)
         else:
             _LOG.info("No ip address entered")
