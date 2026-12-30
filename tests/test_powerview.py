@@ -112,11 +112,12 @@ def test_parent_owns_lifecycle_and_closes_session():
 
 
 @pytest.mark.parametrize("failure", ["firmware", "covers", "scenes"])
-def test_initial_failure_is_not_reported_connected(failure):
+@pytest.mark.parametrize("cancelled", [False, True])
+def test_initial_failure_is_not_reported_connected(failure, cancelled):
     async def check():
         request, client, covers, scenes = mock_library()
         target = {"firmware": client.query_firmware, "covers": covers.get_instances, "scenes": scenes.get_instances}
-        target[failure].side_effect = OSError("hub unreachable")
+        target[failure].side_effect = asyncio.CancelledError() if cancelled else OSError("hub unreachable")
         with (
             patch("powerview.AioRequest", return_value=request),
             patch("powerview.Hub", return_value=client),
@@ -127,12 +128,17 @@ def test_initial_failure_is_not_reported_connected(failure):
             hub._enable_watchdog = False
             connected = Mock()
             hub.events.on(DeviceEvents.CONNECTED, connected)
-            assert not await hub.connect()
+            if cancelled:
+                with pytest.raises(asyncio.CancelledError):
+                    await hub.connect()
+            else:
+                assert not await hub.connect()
             assert not hub.is_connected
             connected.assert_not_called()
             assert hub._poll_task is None
             request.websession.close.assert_awaited_once()
             await hub.disconnect()
+            request.websession.close.assert_awaited_once()
 
     asyncio.run(check())
 

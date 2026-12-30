@@ -114,13 +114,10 @@ class SmartHub(ExternalClientDevice):
 
     async def connect_client(self) -> None:
         """Verify the hub and populate entities before reporting connected."""
-        try:
-            await self._client.query_firmware()
-            await self._update_covers()
-            await self._update_scenes()
-        except (Exception, asyncio.CancelledError):
-            await self.disconnect_client()
-            raise
+        # The framework cleans up the client on connection failure or cancellation.
+        await self._client.query_firmware()
+        await self._update_covers()
+        await self._update_scenes()
         self._client_ready = True
         self._poll_task = asyncio.create_task(self._poll_updates())
         self.push_update()
