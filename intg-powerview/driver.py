@@ -7,8 +7,6 @@ This module implements a Unfolded Circle integration driver for Powerview device
 """
 
 import asyncio
-import logging
-import os
 
 from ucapi_framework import BaseConfigManager, BaseIntegrationDriver, get_config_path
 
@@ -20,18 +18,10 @@ from powerview import SmartHub
 from sensor import PowerviewBatterySensor
 from setup import PowerviewSetupFlow
 
-_LOG = logging.getLogger("driver")
-
 
 async def main() -> None:
     """Start the Remote Two/3 integration driver."""
-    logging.basicConfig()
-
-    level = os.getenv("UC_LOG_LEVEL", "DEBUG").upper()
-    logging.getLogger("bridge").setLevel(level)
-    logging.getLogger("driver").setLevel(level)
-    logging.getLogger("discover").setLevel(level)
-    logging.getLogger("setup").setLevel(level)
+    BaseIntegrationDriver.configure_logging()
 
     driver: BaseIntegrationDriver[SmartHub, PowerviewConfig] = BaseIntegrationDriver(
         device_class=SmartHub,
@@ -46,22 +36,25 @@ async def main() -> None:
         ],
         require_connection_before_registry=True,
     )
-    # Initialize configuration manager with device callbacks
-    driver.config_manager = BaseConfigManager(
-        get_config_path(driver.api.config_dir_path),
-        driver.on_device_added,
-        driver.on_device_removed,
-        config_class=PowerviewConfig,
-    )
+    try:
+        # Initialize configuration manager with device callbacks
+        driver.config_manager = BaseConfigManager(
+            get_config_path(driver.api.config_dir_path),
+            driver.on_device_added,
+            driver.on_device_removed,
+            config_class=PowerviewConfig,
+        )
 
-    # Connect to all configured PowerView hubs
-    await driver.register_all_configured_devices()
+        # Connect to all configured PowerView hubs
+        await driver.register_all_configured_devices()
 
-    discovery = PowerviewDiscovery(service_type="_powerview._tcp.local.", timeout=2)
-    setup_handler = PowerviewSetupFlow.create_handler(driver, discovery)
-    await driver.api.init("driver.json", setup_handler)
+        discovery = PowerviewDiscovery(service_type="_powerview._tcp.local.", timeout=2)
+        setup_handler = PowerviewSetupFlow.create_handler(driver, discovery)
+        await driver.api.init("driver.json", setup_handler)
 
-    await asyncio.Future()
+        await driver.run()
+    finally:
+        await driver.shutdown()
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 - Code line length: 120
 - Use double quotes by default.
-- Ruff, mypy, and pytest configuration lives in `pyproject.toml`.
+- Ruff, ty, and pytest configuration lives in `pyproject.toml`.
 
 ## Tooling
 
@@ -46,16 +46,17 @@ uv run python -m isort intg-powerview/. --profile black
 
 ### Shared defaults
 
-Ruff, mypy, and pytest use the demo project's defaults, adapted to
+Ruff, ty, and pytest are configured in `pyproject.toml`, adapted to
 `intg-powerview` and its module names. Build tools remain in the separate `build`
 group; normal `uv sync` installs the development groups and legacy tools.
 
 ```shell
 uv run ruff check intg-powerview
-uv run mypy
+uv run ruff format --check intg-powerview
+uv run ty check
 uv run pytest
 ```
 
 The test suite covers battery reporting and the hub connection lifecycle with mocked HTTP clients.
-The shared build workflow runs Ruff lint, Ruff formatting, and mypy. Its test
-step is disabled until a test suite exists.
+The shared build workflow (`v1.0.1`) automatically detects and runs Ruff lint,
+Ruff formatting, ty, and pytest from the project configuration.

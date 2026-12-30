@@ -295,9 +295,8 @@ service after source changes; it has no separate development image or reload too
 ### Building and releasing
 
 The release workflow follows [uc-intg-demo](https://github.com/JackJPowell/uc-intg-demo/blob/main/.github/workflows/build.yml)
-and calls `JackJPowell/uc-intg-build/.github/workflows/build.yml@v1`. It runs Ruff
-lint and formatting checks and mypy before packaging. Tests are disabled until a
-test suite exists in this repository.
+and calls `JackJPowell/uc-intg-build/.github/workflows/build.yml@v1.0.1`. It runs Ruff
+lint and formatting checks, ty type checks, and pytest before packaging.
 
 Update `driver.json` and `pyproject.toml` to the same version, update the changelog,
 and run `uv lock` before committing. Enable the version-checking hook with
